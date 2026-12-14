@@ -1,0 +1,144 @@
+name: Release
+
+# Pushing a version tag (v0.3.0) builds the installers on Windows, macOS and
+# Linux and attaches them, with their checksums, to a GitHub release whose text
+# is that version's section of CHANGELOG.md. Nothing else publishes: a push to
+# a branch only runs the platform checks.
+#
+#   git tag -a v0.3.0 -m "Forensic Web Recorder 0.3.0"
+#   git push origin v0.3.0
+#
+# "Run workflow" on the Actions tab builds the same files without making a
+# release, which is the way to try a packaging change.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # A tag that disagrees with package.json, or a version with no changelog
+  # section, stops here, before anything is built.
+  check:
+    name: tag, version and changelog agree
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.notes.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Release notes from CHANGELOG.md
+        id: notes
+        shell: bash
+        run: |
+          set -e
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            node tools/release-notes.js --tag "$GITHUB_REF_NAME" --out release-notes.md
+          else
+            node tools/release-notes.js --out release-notes.md
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
+  build:
+    name: ${{ matrix.name }}
+    needs: check
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      # one failed system does not hide what the others would have shown
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows-latest
+            target: --win
+          - name: macOS Apple silicon
+            os: macos-latest
+            target: --mac
+          - name: Linux x64
+            os: ubuntu-latest
+            target: --linux
+    env:
+      ELECTRON_DISABLE_SECURITY_WARNINGS: '1'
+      # The builds are not code-signed. Without this, electron-builder looks
+      # for a signing identity in the runner's keychain.
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      # What is published has passed the same checks as every push.
+      - run: npm run lint
+      - run: npm run test:unit
+      # --publish never: electron-builder would otherwise upload on a tag by
+      # itself. The release job below is the only step that publishes.
+      - name: Build the installers
+        run: npx electron-builder ${{ matrix.target }} --publish never
+      - name: Collect what users download
+        shell: bash
+        run: |
+          set -e
+          mkdir out
+          find dist -maxdepth 1 -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.zip' -o -name '*.AppImage' -o -name '*.deb' \) -exec cp {} out/ \;
+          ls -l out
+          test -n "$(ls -A out)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ runner.os }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: publish the release
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write        # required to create the release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: build-*
+          path: files
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+      - name: Checksums
+        shell: bash
+        run: |
+          set -e
+          cd files
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      # Kept with the run for a build made by hand, where no release is made.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forensic-web-recorder-${{ needs.check.outputs.version }}
+          path: files/*
+      - name: Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Forensic Web Recorder ${{ needs.check.outputs.version }}
+          body_path: release-notes.md
+          files: files/*
+          fail_on_unmatched_files: true

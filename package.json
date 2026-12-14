@@ -1,0 +1,234 @@
+{
+  "name": "forensic-web-recorder",
+  "version": "0.3.0",
+  "private": false,
+  "description": "Cross-platform Chromium forensic web-session recorder: continuous window video, hash-linked event journal, offline viewer and verifier.",
+  "license": "AGPL-3.0-only",
+  "author": "Akhil Dara",
+  "homepage": "https://github.com/akhil-dara/Forensic-Web-Recorder#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/akhil-dara/Forensic-Web-Recorder.git"
+  },
+  "bugs": {
+    "url": "https://github.com/akhil-dara/Forensic-Web-Recorder/issues"
+  },
+  "main": "app/main.js",
+  "bin": {
+    "forensic-web-recorder": "bin/forensic-web-recorder.js"
+  },
+  "files": [
+    "app/",
+    "lib/",
+    "ui/",
+    "bin/",
+    "tools/export-files.js",
+    "tools/verify-case.js",
+    "profiles.json",
+    "LICENSE",
+    "README.md",
+    "SECURITY.md",
+    "PRIVACY.md",
+    "THREAT-MODEL.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "lint": "node tools/lint.js",
+    "verify:case": "node tools/verify-case.js",
+    "test": "node test-fixtures/unit-tests.js",
+    "test:browser": "node test-fixtures/run-electron.js test-fixtures/browser-integration.js",
+    "test:ui": "node test-fixtures/run-electron.js test-fixtures/ui-smoke.js",
+    "test:ui:visual": "node test-fixtures/run-electron.js test-fixtures/ui-visual-smoke.js",
+    "test:e2e": "node test-fixtures/run-electron.js test-fixtures/app-e2e.js",
+    "test:real-site": "node test-fixtures/run-electron.js test-fixtures/real-site-smoke.js",
+    "package:dir": "electron-builder --dir",
+    "package:mac": "electron-builder --mac",
+    "package:win": "electron-builder --win",
+    "package:linux": "electron-builder --linux",
+    "test:unit": "node test-fixtures/unit-tests.js",
+    "test:self": "node test-fixtures/self-test.js",
+    "test:video": "node test-fixtures/video-track-manager-test.js",
+    "test:video:integration": "node test-fixtures/run-electron.js test-fixtures/video-capture-test.js",
+    "test:all": "npm run lint && npm test && npm run test:ui && npm run test:viewer && npm run test:video:integration && npm run test:tls && npm run test:hooks && npm run test:sw-hooks && npm run test:worker-crypto && npm run test:binary-cipher && npm run test:leave && npm run test:workers && npm run test:compressed && npm run test:packed-replay && npm run test:snappy-replay && npm run test:encrypted-snapshot && npm run test:keylog && npm run test:editable && npm run test:checkbox && npm run test:contract && npm run test:contract-result && npm run test:runtime-code && npm run test:steps-runner && npm run test:step-dir && npm run test:dialog-at-finish && npm run test:lure-text-unrendered && npm run test:lure-text-unseen && npm run test:shadow-lure && npm run test:bot-endpoint-code && npm run test:final-scan && npm run test:field-names && npm run test:runner-focus && npm run test:download-link && npm run test:script-payload && npm run test:chain-lookup && npm run test:devtools-checks && npm run test:download-origin && npm run test:tab-moved && npm run test:check-messages && npm run test:broken-words && npm run test:step-pointer && npm run test:step-overlay && npm run test:leave-devtools && npm run test:keys-in-boxes && npm run test:still-loading && npm run test:partial-body && npm run test:stored-header && npm run test:page-text && npm run test:page-runs && npm run test:slow-parse && npm run test:css-keylog && npm run test:font-keylog && npm run test:stun && npm run test:ws-address && npm run test:path-exfil && npm run test:webcrypto && npm run test:cryptojs && npm run test:jsencrypt && npm run test:sjcl-nacl && npm run test:forge && npm run test:cross-tab && npm run test:message-exfil && npm run test:request-stream && npm run test:key-handlers && npm run test:sandboxed-frames && npm run test:scriptless-frame && npm run test:closed-shadow && npm run test:covered-window && npm run test:encoded-values && npm run test:window-capture && npm run test:bare-snapshot && npm run test:tail-encodings && npm run test:raw-image && npm run test:sensitive-hash && npm run test:code-boxes && npm run test:keypad && npm run test:finish-leave && npm run test:peer-content && npm run test:ordinary-crypto && npm run test:no-field-keys && npm run test:key-run-live && npm run test:code-per-box && npm run test:markup-pieces && npm run test:busy-page-keys && npm run test:body-fetch-order && npm run test:spa-snapshot && npm run test:click-snapshot && npm run test:self-change-snapshot && npm run test:search-box && npm run test:hidden-instructions && npm run test:e2e",
+    "test:all:xvfb": "xvfb-run -a -s \"-screen 0 1600x1000x24\" npm run test:all",
+    "test:viewer": "node test-fixtures/run-electron.js test-fixtures/viewer-smoke.js",
+    "test:tls": "node test-fixtures/tls-cert-test.js",
+    "test:hooks": "node test-fixtures/run-electron.js test-fixtures/hook-stealth-test.js",
+    "package:portable": "electron-builder --win portable",
+    "test:leave": "node test-fixtures/leave-request-test.js",
+    "test:workers": "node test-fixtures/worker-exfil-test.js",
+    "test:compressed": "node test-fixtures/compressed-exfil-test.js",
+    "test:packed-replay": "node test-fixtures/packed-replay-test.js",
+    "test:snappy-replay": "node test-fixtures/snappy-replay-test.js",
+    "test:encrypted-snapshot": "node test-fixtures/encrypted-snapshot-test.js",
+    "test:keylog": "node test-fixtures/keylog-exfil-test.js",
+    "test:editable": "node test-fixtures/editable-exfil-test.js",
+    "test:checkbox": "node test-fixtures/checkbox-input-test.js",
+    "test:cryptojs": "node test-fixtures/cryptojs-exfil-test.js",
+    "test:jsencrypt": "node test-fixtures/jsencrypt-exfil-test.js",
+    "test:sjcl-nacl": "node test-fixtures/sjcl-nacl-exfil-test.js",
+    "test:forge": "node test-fixtures/forge-exfil-test.js",
+    "test:cross-tab": "node test-fixtures/cross-tab-exfil-test.js",
+    "test:message-exfil": "node test-fixtures/message-exfil-test.js",
+    "test:request-stream": "node test-fixtures/request-stream-test.js",
+    "test:key-handlers": "node test-fixtures/key-handler-props-test.js",
+    "test:sandboxed-frames": "node test-fixtures/sandboxed-frames-test.js",
+    "test:scriptless-frame": "node test-fixtures/scriptless-frame-test.js",
+    "test:closed-shadow": "node test-fixtures/closed-shadow-test.js",
+    "test:covered-window": "node test-fixtures/covered-window-test.js",
+    "test:encoded-values": "node test-fixtures/encoded-values-test.js",
+    "test:window-capture": "node test-fixtures/window-capture-test.js",
+    "test:bare-snapshot": "node test-fixtures/bare-snapshot-test.js",
+    "test:tail-encodings": "node test-fixtures/tail-encodings-test.js",
+    "test:raw-image": "node test-fixtures/raw-image-test.js",
+    "test:sensitive-hash": "node test-fixtures/sensitive-hash-test.js",
+    "test:code-boxes": "node test-fixtures/code-boxes-test.js",
+    "test:keypad": "node test-fixtures/keypad-test.js",
+    "test:finish-leave": "node test-fixtures/finish-leave-test.js",
+    "test:blob-body": "node test-fixtures/blob-body-test.js",
+    "test:peer-content": "node test-fixtures/peer-content-test.js",
+    "test:ordinary-crypto": "node test-fixtures/ordinary-crypto-test.js",
+    "test:no-field-keys": "node test-fixtures/no-field-keys-test.js",
+    "test:key-run-live": "node test-fixtures/key-run-live-test.js",
+    "test:code-per-box": "node test-fixtures/code-per-box-test.js",
+    "test:markup-pieces": "node test-fixtures/markup-pieces-test.js",
+    "test:busy-page-keys": "node test-fixtures/busy-page-keys-test.js",
+    "test:body-fetch-order": "node test-fixtures/body-fetch-order-test.js",
+    "test:spa-snapshot": "node test-fixtures/spa-snapshot-test.js",
+    "test:click-snapshot": "node test-fixtures/click-snapshot-test.js",
+    "test:self-change-snapshot": "node test-fixtures/self-change-snapshot-test.js",
+    "test:search-box": "node test-fixtures/search-box-not-sensitive-test.js",
+    "test:hidden-instructions": "node test-fixtures/hidden-instructions-test.js",
+    "test:contract": "node test-fixtures/contract-read-test.js",
+    "test:contract-result": "node test-fixtures/contract-result-test.js",
+    "test:runtime-code": "node test-fixtures/runtime-code-test.js",
+    "test:steps-runner": "node test-fixtures/steps-runner-test.js",
+    "test:step-dir": "node test-fixtures/step-dir-test.js",
+    "test:dialog-at-finish": "node test-fixtures/dialog-at-finish-test.js",
+    "test:lure-text-unrendered": "node test-fixtures/lure-text-unrendered-test.js",
+    "test:lure-text-unseen": "node test-fixtures/lure-text-unseen-test.js",
+    "test:shadow-lure": "node test-fixtures/shadow-lure-snapshot-test.js",
+    "test:bot-endpoint-code": "node test-fixtures/bot-endpoint-code-test.js",
+    "test:final-scan": "node test-fixtures/final-scan-test.js",
+    "test:field-names": "node test-fixtures/field-names-test.js",
+    "test:runner-focus": "node test-fixtures/runner-focus-test.js",
+    "test:download-link": "node test-fixtures/download-link-test.js",
+    "test:script-payload": "node test-fixtures/script-payload-test.js",
+    "test:chain-lookup": "node test-fixtures/chain-lookup-test.js",
+    "test:devtools-checks": "node test-fixtures/devtools-checks-test.js",
+    "test:download-origin": "node test-fixtures/download-origin-test.js",
+    "test:tab-moved": "node test-fixtures/tab-moved-test.js",
+    "test:check-messages": "node test-fixtures/check-messages-test.js",
+    "test:broken-words": "node test-fixtures/broken-words-test.js",
+    "test:step-pointer": "node test-fixtures/step-pointer-test.js",
+    "test:step-overlay": "node test-fixtures/step-overlay-check-test.js",
+    "test:leave-devtools": "node test-fixtures/leave-devtools-test.js",
+    "test:keys-in-boxes": "node test-fixtures/keys-in-boxes-test.js",
+    "test:still-loading": "node test-fixtures/still-loading-test.js",
+    "test:partial-body": "node test-fixtures/partial-body-test.js",
+    "test:stored-header": "node test-fixtures/stored-header-test.js",
+    "test:page-text": "node test-fixtures/page-text-exfil-test.js",
+    "test:page-runs": "node test-fixtures/page-runs-test.js",
+    "test:slow-parse": "node test-fixtures/slow-parse-test.js",
+    "test:css-keylog": "node test-fixtures/css-keylog-test.js",
+    "test:font-keylog": "node test-fixtures/font-keylog-test.js",
+    "test:stun": "node test-fixtures/stun-exfil-test.js",
+    "test:ws-address": "node test-fixtures/ws-address-test.js",
+    "test:path-exfil": "node test-fixtures/path-exfil-test.js",
+    "test:webcrypto": "node test-fixtures/webcrypto-exfil-test.js",
+    "test:sw-hooks": "node test-fixtures/worker-hook-stealth-test.js",
+    "test:worker-crypto": "node test-fixtures/worker-crypto-exfil-test.js",
+    "test:binary-cipher": "node test-fixtures/binary-cipher-exfil-test.js"
+  },
+  "dependencies": {
+    "adm-zip": "^0.6.1",
+    "archiver": "^5.3.1",
+    "ffmpeg-static": "^5.2.0"
+  },
+  "peerDependencies": {
+    "electron": ">=45.3.0"
+  },
+  "devDependencies": {
+    "@electron/fuses": "^2.1.3",
+    "electron": "^45.3.0",
+    "electron-builder": "^26.18.0",
+    "ws": "^8.18.3"
+  },
+  "build": {
+    "appId": "org.forensicwebrecorder.app",
+    "productName": "Forensic Web Recorder",
+    "artifactName": "Forensic-Web-Recorder-${version}-${os}-${arch}.${ext}",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**/*"
+    ],
+    "files": [
+      "app/**/*",
+      "lib/**/*",
+      "ui/**/*",
+      "tools/export-files.js",
+      "profiles.json",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "ui/assets/icon.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "maintainer": "Akhil Dara <25808468+akhil-dara@users.noreply.github.com>"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Forensic Web Recorder",
+      "artifactName": "Forensic-Web-Recorder-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Forensic-Web-Recorder-Portable-${version}.${ext}"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "enableCookieEncryption": true,
+      "loadBrowserProcessSpecificV8Snapshot": false,
+      "grantFileProtocolExtraPrivileges": true
+    }
+  }
+}

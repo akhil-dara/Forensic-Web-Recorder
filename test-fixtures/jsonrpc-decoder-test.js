@@ -1,0 +1,23 @@
+'use strict';
+const assert = require('node:assert');
+const { decodeJsonRpc } = require('../lib/protocol-decoders/jsonrpc');
+
+assert.deepEqual(decodeJsonRpc('hello'), { messages: [], error: null });
+assert.deepEqual(decodeJsonRpc('{"not":"rpc"}'), { messages: [], error: null });
+assert.match(decodeJsonRpc('{"jsonrpc":"2.0","method":').error, /json-parse-failed/);
+const send = decodeJsonRpc('{"jsonrpc":"2.0","id":7,"method":"eth_sendTransaction","params":[{"from":"0xabc","to":"0xdef","value":"0x1","data":"0xa9059cbb0000","chainId":"0x1"}]}');
+assert.equal(send.messages.length, 1);
+const m = send.messages[0];
+assert.equal(m.protocol, 'json-rpc'); assert.equal(m.method, 'eth_sendTransaction'); assert.equal(m.chain_family, 'ethereum-json-rpc'); assert.equal(m.sensitive_method, true); assert.equal(m.message_kind, 'request'); assert.equal(m.message_id, '7');
+assert.equal(m.transaction.to, '0xdef'); assert.equal(m.transaction.data_selector, '0xa9059cbb');
+const batch = decodeJsonRpc('[{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]},{"jsonrpc":"2.0","id":2,"result":"0x10"}]');
+assert.equal(batch.messages.length, 2); assert.equal(batch.messages[0].batch_size, 2); assert.equal(batch.messages[0].sensitive_method, false); assert.equal(batch.messages[1].message_kind, 'result'); assert.equal(batch.messages[1].result_preview, '"0x10"');
+const sol = decodeJsonRpc('{"jsonrpc":"2.0","id":"a","method":"signAndSendTransaction","params":{"message":"..."}}');
+assert.equal(sol.messages[0].chain_family, 'solana-json-rpc'); assert.equal(sol.messages[0].sensitive_method, true); assert.equal(sol.messages[0].params.type, 'object');
+const chain = decodeJsonRpc('{"jsonrpc":"2.0","id":3,"method":"wallet_addEthereumChain","params":[{"chainId":"0x38","chainName":"BSC","rpcUrls":["https://rpc.invalid"]}]}');
+assert.deepEqual(chain.messages[0].chain.rpc_urls, ['https://rpc.invalid']);
+const err = decodeJsonRpc('{"jsonrpc":"2.0","id":3,"error":{"code":4001,"message":"User rejected"}}');
+assert.equal(err.messages[0].message_kind, 'error'); assert.equal(err.messages[0].error.code, 4001);
+const notification = decodeJsonRpc('{"jsonrpc":"2.0","method":"eth_subscription","params":{"subscription":"0x1"}}');
+assert.equal(notification.messages[0].message_kind, 'notification');
+console.log(JSON.stringify({ ok: true, test: 'jsonrpc-decoder' }));

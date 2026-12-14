@@ -1,0 +1,82 @@
+name: platform-smoke
+
+on:
+  push:
+    branches: ['main', 'main-*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    timeout-minutes: 30
+    env:
+      ELECTRON_DISABLE_SECURITY_WARNINGS: '1'
+      FWR_E2E: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Syntax lint
+        run: npm run lint
+      - name: Unit, package and verifier tests
+        run: npm test
+      - name: Report runtime versions and capture capabilities
+        shell: bash
+        run: |
+          node -e "const p=require('./package.json');console.log(JSON.stringify({os:process.platform,arch:process.arch,node:process.version,electron:require('./node_modules/electron/package.json').version,ffmpeg:require('ffmpeg-static')},null,2))"
+      - name: UI smoke (Linux, virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" npx electron --no-sandbox test-fixtures/ui-smoke.js
+      - name: Viewer smoke (Linux, virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" npx electron --no-sandbox test-fixtures/viewer-smoke.js
+      - name: Window video capture (Linux, virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" npx electron --no-sandbox test-fixtures/video-capture-test.js
+      - name: Full application E2E (Linux, virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" npx electron --no-sandbox test-fixtures/app-e2e.js
+      - name: UI smoke (Windows / macOS)
+        if: runner.os != 'Linux'
+        run: npx electron test-fixtures/ui-smoke.js
+      - name: Viewer smoke (Windows / macOS)
+        if: runner.os != 'Linux'
+        run: npx electron test-fixtures/viewer-smoke.js
+      - name: Window video capture (Windows / macOS)
+        if: runner.os != 'Linux'
+        run: npx electron test-fixtures/video-capture-test.js
+      - name: Second loopback address for the test servers (macOS)
+        if: runner.os == 'macOS'
+        run: sudo ifconfig lo0 alias 127.0.0.2 up
+      - name: Full application E2E (Windows / macOS)
+        if: runner.os != 'Linux'
+        run: npx electron test-fixtures/app-e2e.js
+      - name: Package (unpacked directory)
+        run: npm run package:dir
+      - name: Packaged build smoke (Linux, virtual display)
+        if: runner.os == 'Linux'
+        run: FWR_SMOKE_RECORD_MS=4000 FWR_CASE_ROOT="$RUNNER_TEMP/fwr-smoke" xvfb-run -a -s "-screen 0 1600x1000x24" ./dist/linux-unpacked/forensic-web-recorder --no-sandbox
+      - name: Packaged build smoke (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: FWR_SMOKE_RECORD_MS=4000 FWR_CASE_ROOT="$RUNNER_TEMP/fwr-smoke" "$(find dist -name 'Forensic Web Recorder' -type f -path '*MacOS*' | head -1)"
+      - name: Packaged build smoke (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: FWR_SMOKE_RECORD_MS=4000 FWR_CASE_ROOT="$RUNNER_TEMP/fwr-smoke" "$(find dist -name 'Forensic Web Recorder.exe' | head -1)"
+      - name: Packaging output listing
+        shell: bash
+        # head closes the pipe early; on macOS ls then dies with SIGPIPE and the step would fail under pipefail.
+        run: find dist -maxdepth 2 -print | sort | head -100 || true
